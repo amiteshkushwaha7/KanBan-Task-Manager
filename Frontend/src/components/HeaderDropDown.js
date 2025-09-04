@@ -5,8 +5,7 @@ import boardIcon from "../assets/icon-board.svg";
 import useDarkMode from "../hooks/useDarkMode";
 import darkIcon from "../assets/icon-dark-theme.svg";
 import lightIcon from "../assets/icon-light-theme.svg";
-import boardsSlice from "../redux/boardsSlice";
-
+import { setBoardActive } from "../features/board/boardSlice";
 
 function HeaderDropDown({ setOpenDropdown, setIsBoardModalOpen }) {
   const dispatch = useDispatch()
@@ -20,7 +19,7 @@ function HeaderDropDown({ setOpenDropdown, setIsBoardModalOpen }) {
     setDarkSide(checked);
   };
 
-  const boards = useSelector((state) => state.boards);
+  const boards = useSelector((state) => state.boards.boards);
 
   return (
     <div
@@ -36,19 +35,20 @@ function HeaderDropDown({ setOpenDropdown, setIsBoardModalOpen }) {
 
       <div className=" bg-white dark:bg-[#2b2c37] shadow-md shadow-[#364e7e1a]  w-full   py-4 rounded-xl">
         <h3 className=" dark:text-gray-300 text-gray-600 font-semibold mx-4 mb-8 ">
-          ALL BOARDS ({boards?.length})
+          ALL BOARDS ({boards?.length || 0})
         </h3>
 
         <div className=" dropdown-borad  ">
-          {boards.map((board, index) => (
+          {boards && boards.map((board, index) => (
             <div
               className={` flex items-baseline space-x-2 px-5 py-4  ${
                 board.isActive &&
                 " bg-[#635fc7] rounded-r-full text-white mr-8 "
               } `}
-              key={index}
+              key={board._id || index}
               onClick={() => {
-                dispatch(boardsSlice.actions.setBoardActive({ index }));
+                dispatch(setBoardActive(board._id));
+                setOpenDropdown(false);
               }}
             >
               <img src={boardIcon} className="  filter-white  h-4 " />{" "}

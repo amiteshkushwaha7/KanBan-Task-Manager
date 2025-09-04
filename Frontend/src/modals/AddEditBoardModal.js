@@ -2,9 +2,9 @@ import React, { useState } from "react";
 import crossIcon from "../assets/icon-cross.svg";
 import { useDispatch } from "react-redux";
 import { v4 as uuidv4 } from "uuid";
-import { addBoard, editBoard } from "../redux/boardsSlice";
+import { addBoard, editBoard } from "../features/board/boardSlice";
 
-function AddEditBoardModal({ setIsBoardModalOpen, type }) {
+function AddEditBoardModal({ setIsBoardModalOpen, type, board }) {
   const dispatch = useDispatch();
   const [isFirstLoad, setIsFirstLoad] = useState(true);
   const [name, setName] = useState("");
@@ -14,18 +14,15 @@ function AddEditBoardModal({ setIsBoardModalOpen, type }) {
   ]);
   const [isValid, setIsValid] = useState(true);
 
-  const onChange = (id, newValue) => {
-    setNewColumns((prevState) => {
-      const newState = [...prevState];
-      const column = newState.find((col) => col.id === id);
-      column.name = newValue;
-      return newState;
-    });
-  };
-
-  const onDelete = (id) => {
-    setNewColumns((prevState) => prevState.filter((el) => el.id !== id));
-  };
+  if (type === "edit" && isFirstLoad) {
+    setName(board.name);
+    setNewColumns(
+      board.columns.map((col) => {
+        return { ...col, id: uuidv4() };
+      })
+    );
+    setIsFirstLoad(false);
+  }
 
   const validate = () => {
     setIsValid(false);
@@ -41,19 +38,44 @@ function AddEditBoardModal({ setIsBoardModalOpen, type }) {
     return true;
   };
 
+  const onChange = (id, newValue) => {
+    setNewColumns((prevState) => {
+      const newState = [...prevState];
+      const column = newState.find((col) => col.id === id);
+      column.name = newValue;
+      return newState;
+    });
+  };
+
+  const onDelete = (id) => {
+    setNewColumns((prevState) => prevState.filter((el) => el.id !== id));
+  };
+
   const onSubmit = (type) => {
     setIsBoardModalOpen(false);
     if (type === "add") {
-      dispatch(addBoard({ name, columns: newColumns }));
+      dispatch(
+        addBoard({
+          name,
+          columns: newColumns.map(({ id, ...rest }) => rest),
+        })
+      );
     } else {
-      // For edit, we would need the board ID
-      // dispatch(editBoard({ id: board._id, name, columns: newColumns }));
+      dispatch(
+        editBoard({
+          id: board._id,
+          boardData: {
+            name,
+            columns: newColumns.map(({ id, ...rest }) => rest),
+          },
+        })
+      );
     }
   };
 
   return (
     <div
-      className="fixed right-0 top-0 px-2 py-4 overflow-scroll scrollbar-hide z-50 left-0 bottom-0 justify-center items-center flex dropdown"
+      className="fixed right-0 top-0 px-2 py-4 overflow-y-scroll scrollbar-hide z-50 left-0 bottom-0 justify-center items-center flex dropdown"
       onClick={(e) => {
         if (e.target !== e.currentTarget) {
           return;
@@ -71,11 +93,12 @@ function AddEditBoardModal({ setIsBoardModalOpen, type }) {
             Board Name
           </label>
           <input
-            className="bg-transparent px-4 py-2 rounded-md text-sm border-[0.5px] border-gray-600 focus:outline-[#635fc7] outline-1 ring-0"
-            placeholder="e.g Web Design"
             value={name}
             onChange={(e) => setName(e.target.value)}
             id="board-name-input"
+            type="text"
+            className="bg-transparent px-4 py-2 outline-none focus:border-0 rounded-md text-sm border-[0.5px] border-gray-600 focus:outline-[#635fc7] outline-1 ring-0"
+            placeholder="e.g. Web Design"
           />
         </div>
 
@@ -93,6 +116,7 @@ function AddEditBoardModal({ setIsBoardModalOpen, type }) {
                 }}
                 type="text"
                 value={column.name}
+                placeholder="e.g. Todo"
               />
               <img
                 src={crossIcon}
@@ -100,6 +124,7 @@ function AddEditBoardModal({ setIsBoardModalOpen, type }) {
                   onDelete(column.id);
                 }}
                 className="m-4 cursor-pointer"
+                alt="delete column"
               />
             </div>
           ))}
@@ -118,11 +143,13 @@ function AddEditBoardModal({ setIsBoardModalOpen, type }) {
             <button
               onClick={() => {
                 const isValid = validate();
-                if (isValid === true) onSubmit(type);
+                if (isValid) {
+                  onSubmit(type);
+                }
               }}
-              className="w-full items-center hover:opacity-70 dark:text-white dark:bg-[#635fc7] mt-8 relative text-white bg-[#635fc7] py-2 rounded-full"
+              className="w-full items-center text-white bg-[#635fc7] py-2 rounded-full mt-8"
             >
-              {type === "add" ? "Create New Board" : "Save Changes"}
+              {type === "edit" ? "Save Changes" : "Create New Board"}
             </button>
           </div>
         </div>

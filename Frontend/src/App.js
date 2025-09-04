@@ -5,8 +5,8 @@ import Header from "./components/Header";
 import Home from "./components/Home";
 import Login from "./components/Login";
 import Register from "./components/Register";
-import { fetchBoards } from "./redux/boardsSlice";
-import { loginUser } from "./redux/authSlice";
+import { fetchBoards } from "./features/board/boardSlice";
+import { loginUser } from "./features/auth/authSlice";
 
 function App() {
   const dispatch = useDispatch();

@@ -2,31 +2,27 @@ import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import ElipsisMenu from "../components/ElipsisMenu";
 import elipsis from "../assets/icon-vertical-ellipsis.svg";
-import boardsSlice from "../redux/boardsSlice";
+import { deleteTask, updateTask } from "../features/task/taskSlice";
 import Subtask from "../components/Subtask";
 import AddEditTaskModal from "./AddEditTaskModal";
 import DeleteModal from "./DeleteModal";
 
-function TaskModal({ taskIndex, colIndex, setIsTaskModalOpen }) {
+function TaskModal({ task, colIndex, taskIndex, setIsTaskModalOpen }) {
   const dispatch = useDispatch();
   const [isElipsisMenuOpen, setIsElipsisMenuOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const boards = useSelector((state) => state.boards);
-  const board = boards.find((board) => board.isActive === true);
-  const columns = board.columns;
-  const col = columns.find((col, i) => i === colIndex);
-  const task = col.tasks.find((task, i) => i === taskIndex);
-  const subtasks = task.subtasks;
+  const [isAddTaskModalOpen, setIsAddTaskModalOpen] = useState(false);
+  
+  const boards = useSelector((state) => state.boards.boards);
+  const currentBoard = boards.find((board) => board.isActive);
+  const columns = currentBoard?.columns || [];
+  
+  const subtasks = task?.subtasks || [];
+  const completed = subtasks.filter(subtask => subtask.isCompleted).length;
 
-  let completed = 0;
-  subtasks.forEach((subtask) => {
-    if (subtask.isCompleted) {
-      completed++;
-    }
-  });
+  const [status, setStatus] = useState(task?.status || "");
+  const [newColIndex, setNewColIndex] = useState(colIndex);
 
-  const [status, setStatus] = useState(task.status);
-  const [newColIndex, setNewColIndex] = useState(columns.indexOf(col));
   const onChange = (e) => {
     setStatus(e.target.value);
     setNewColIndex(e.target.selectedIndex);
@@ -36,28 +32,28 @@ function TaskModal({ taskIndex, colIndex, setIsTaskModalOpen }) {
     if (e.target !== e.currentTarget) {
       return;
     }
-    dispatch(
-      boardsSlice.actions.setTaskStatus({
-        taskIndex,
-        colIndex,
-        newColIndex,
-        status,
-      })
-    );
+    
+    if (status !== task.status) {
+      dispatch(
+        updateTask({
+          id: task._id,
+          taskData: {
+            ...task,
+            status,
+            newColIndex,
+            prevColIndex: colIndex
+          }
+        })
+      );
+    }
     setIsTaskModalOpen(false);
   };
 
-  const onDeleteBtnClick = (e) => {
-    if (e.target.textContent === "Delete") {
-      dispatch(boardsSlice.actions.deleteTask({ taskIndex, colIndex }));
-      setIsTaskModalOpen(false);
-      setIsDeleteModalOpen(false);
-    } else {
-      setIsDeleteModalOpen(false);
-    }
+  const onDeleteBtnClick = () => {
+    dispatch(deleteTask(task._id));
+    setIsTaskModalOpen(false);
+    setIsDeleteModalOpen(false);
   };
-
-  const [isAddTaskModalOpen, setIsAddTaskModalOpen] = useState(false);
 
   const setOpenEditModal = () => {
     setIsAddTaskModalOpen(true);
@@ -69,24 +65,22 @@ function TaskModal({ taskIndex, colIndex, setIsTaskModalOpen }) {
     setIsDeleteModalOpen(true);
   };
 
+  if (!task) return null;
+
   return (
     <div
       onClick={onClose}
-      className=" fixed right-0 top-0 px-2 py-4 overflow-scroll scrollbar-hide  z-50 left-0 bottom-0 justify-center items-center flex dropdown "
+      className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 p-4"
     >
-      {/* MODAL SECTION */}
-
-      <div className=" scrollbar-hide overflow-y-scroll max-h-[95vh]  my-auto  bg-white dark:bg-[#2b2c37] text-black dark:text-white font-bold shadow-md shadow-[#364e7e1a] max-w-md mx-auto  w-full px-8  py-8 rounded-xl">
-        <div className=" relative flex   justify-between w-full items-center">
-          <h1 className=" text-lg">{task.title}</h1>
-
+      {/* Task Modal */}
+      <div className="bg-white dark:bg-[#2b2c37] rounded-xl p-8 max-w-md w-full max-h-[90vh] overflow-y-auto">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-lg font-bold">{task.title}</h1>
           <img
-            onClick={() => {
-              setIsElipsisMenuOpen((prevState) => !prevState);
-            }}
+            onClick={() => setIsElipsisMenuOpen(!isElipsisMenuOpen)}
             src={elipsis}
-            alt="elipsis"
-            className=" cursor-pointer h-6"
+            alt="options"
+            className="cursor-pointer h-6"
           />
           {isElipsisMenuOpen && (
             <ElipsisMenu
@@ -96,51 +90,52 @@ function TaskModal({ taskIndex, colIndex, setIsTaskModalOpen }) {
             />
           )}
         </div>
-        <p className=" text-gray-500 font-[600] tracking-wide text-xs pt-6">
-          {task.description}
-        </p>
 
-        <p className=" pt-6 text-gray-500 tracking-widest text-sm">
+        {task.description && (
+          <p className="text-gray-500 text-sm mb-6">
+            {task.description}
+          </p>
+        )}
+
+        <p className="text-gray-500 text-sm mb-4">
           Subtasks ({completed} of {subtasks.length})
         </p>
 
-        {/* subtasks section */}
-
-        <div className=" mt-3 space-y-2">
-          {subtasks.map((subtask, index) => {
-            return (
-              <Subtask
-                index={index}
-                taskIndex={taskIndex}
-                colIndex={colIndex}
-                key={index}
-              />
-            );
-          })}
+        {/* Subtasks section */}
+        <div className="space-y-2 mb-6">
+          {subtasks.map((subtask, index) => (
+            <Subtask
+              key={subtask._id || index}
+              index={index}
+              taskIndex={taskIndex}
+              colIndex={colIndex}
+            />
+          ))}
         </div>
 
         {/* Current Status Section */}
-
-        <div className="mt-8 flex flex-col space-y-3">
-          <label className="  text-sm dark:text-white text-gray-500">
+        <div className="mb-4">
+          <label className="text-sm text-gray-500 dark:text-gray-300 mb-2 block">
             Current Status
           </label>
           <select
-            className=" select-status flex-grow px-4 py-2 rounded-md text-sm bg-transparent focus:border-0  border-[1px] border-gray-300 focus:outline-[#635fc7] outline-none"
+            className="w-full px-4 py-2 rounded-md text-sm bg-transparent border border-gray-300 dark:border-gray-600 focus:outline-[#635fc7] focus:border-[#635fc7]"
             value={status}
             onChange={onChange}
           >
             {columns.map((col, index) => (
-              <option className="status-options" key={index}>
+              <option key={col._id || index} value={col.name}>
                 {col.name}
               </option>
             ))}
           </select>
         </div>
       </div>
+
       {isDeleteModalOpen && (
         <DeleteModal
           onDeleteBtnClick={onDeleteBtnClick}
+          setIsDeleteModalOpen={setIsDeleteModalOpen}
           type="task"
           title={task.title}
         />
@@ -151,7 +146,7 @@ function TaskModal({ taskIndex, colIndex, setIsTaskModalOpen }) {
           setIsAddTaskModalOpen={setIsAddTaskModalOpen}
           setIsTaskModalOpen={setIsTaskModalOpen}
           type="edit"
-          taskIndex={taskIndex}
+          task={task}
           prevColIndex={colIndex}
         />
       )}

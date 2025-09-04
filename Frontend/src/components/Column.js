@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import Task from "./Task";
+import { dragTask } from "../features/task/taskSlice";
 
 function Column({ column, colIndex }) {
   const colors = [
@@ -16,19 +17,31 @@ function Column({ column, colIndex }) {
   ];
 
   const [color, setColor] = useState(null);
+  const dispatch = useDispatch();
 
   useEffect(() => {
     setColor(colors[Math.floor(Math.random() * colors.length)]);
   }, []);
 
-  const handleOnDrop = (e) => {
+  const handleOnDrop = async (e) => {
     const { prevColIndex, taskIndex } = JSON.parse(
       e.dataTransfer.getData("text")
     );
 
     if (colIndex !== prevColIndex) {
-      // Dispatch action to move task
-      // This would be handled by the dragTask async thunk
+      try {
+        // Get the task ID from the source column
+        const sourceColumn = column; // This needs access to the full board state
+        const taskId = sourceColumn.tasks[taskIndex]._id;
+        
+        await dispatch(dragTask({
+          taskId,
+          colIndex,
+          prevColIndex
+        })).unwrap();
+      } catch (error) {
+        console.error("Failed to drag task:", error);
+      }
     }
   };
 

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate, Link } from "react-router-dom";
-import { loginUser } from "../redux/authSlice";
+import { loginUser } from "../features/auth/authSlice";
 
 function Login() {
   const [formData, setFormData] = useState({
@@ -17,6 +17,10 @@ function Login() {
       ...formData,
       [e.target.name]: e.target.value,
     });
+    // Clear errors when user starts typing
+    if (errors[e.target.name]) {
+      setErrors({ ...errors, [e.target.name]: "" });
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -25,7 +29,7 @@ function Login() {
       await dispatch(loginUser(formData)).unwrap();
       navigate("/");
     } catch (error) {
-      setErrors(error);
+      setErrors(error.payload || { message: "Login failed" });
     }
   };
 

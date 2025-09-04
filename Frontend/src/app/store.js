@@ -1,11 +1,11 @@
 import { configureStore } from "@reduxjs/toolkit";
-import boardsSlice from "./boardsSlice";
-import authSlice from './authSlice';
+import boardSlice from '../features/board/boardSlice';
+import authSlice from '../features/auth/authSlice';
 
 const store = configureStore({
   reducer: {
-    boards: boardsSlice,
-    auth: authSlice,
+    boards: boardSlice,
+    auth: authSlice, 
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({

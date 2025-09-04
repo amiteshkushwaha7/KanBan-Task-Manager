@@ -9,7 +9,7 @@ import AddEditTaskModal from "../modals/AddEditTaskModal";
 import AddEditBoardModal from "../modals/AddEditBoardModal";
 import { useDispatch, useSelector } from "react-redux";
 import DeleteModal from "../modals/DeleteModal";
-import boardsSlice from "../redux/boardsSlice";
+import { deleteBoard, setBoardActive } from "../features/board/boardSlice";
 
 function Header({ setIsBoardModalOpen, isBoardModalOpen }) {
   const [openDropdown, setOpenDropdown] = useState(false);
@@ -31,14 +31,21 @@ function Header({ setIsBoardModalOpen, isBoardModalOpen }) {
     setIsBoardModalOpen(true);
     setIsElipsisMenuOpen(false);
   };
+
   const setOpenDeleteModal = () => {
     setIsDeleteModalOpen(true);
+    setIsElipsisMenuOpen(false);
   };
   
   const onDeleteBtnClick = (e) => {
-    if (e.target.textContent === "Delete") {
-      dispatch(boardsSlice.actions.deleteBoard());
-      dispatch(boardsSlice.actions.setBoardActive({ index: 0 }));
+    if (e.target.textContent === "Delete" && currentBoard) {
+      dispatch(deleteBoard(currentBoard._id));
+      if (boards.length > 1) {
+        const nextBoard = boards.find(board => board._id !== currentBoard._id);
+        if (nextBoard) {
+          dispatch(setBoardActive(nextBoard._id));
+        }
+      }
     }
     setIsDeleteModalOpen(false);
   };
@@ -68,12 +75,14 @@ function Header({ setIsBoardModalOpen, isBoardModalOpen }) {
           <button
             className="button hidden md:block"
             onClick={() => setIsTaskModalOpen((prevState) => !prevState)}
+            disabled={!currentBoard}
           >
             + Add New Task
           </button>
           <button
             onClick={() => setIsTaskModalOpen((prevState) => !prevState)}
             className="button py-1 px-3 md:hidden"
+            disabled={!currentBoard}
           >
             +
           </button>

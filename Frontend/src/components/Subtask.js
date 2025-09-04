@@ -1,19 +1,32 @@
 import React from "react";
 import { useDispatch, useSelector } from "react-redux";
-import boardsSlice from "../redux/boardsSlice";
+import { setSubtaskCompleted } from "../features/task/taskSlice";
 
 function Subtask({ index, taskIndex, colIndex }) {
   const dispatch = useDispatch();
   const boards = useSelector((state) => state.boards);
-  const board = boards.find((board) => board.isActive === true);
+  const board = boards.boards.find((board) => board.isActive === true);
+  
+  if (!board || !board.columns) return null;
+  
   const col = board.columns.find((col, i) => i === colIndex);
+  if (!col || !col.tasks) return null;
+  
   const task = col.tasks.find((task, i) => i === taskIndex);
+  if (!task || !task.subtasks) return null;
+  
   const subtask = task.subtasks.find((subtask, i) => i === index);
+  if (!subtask) return null;
+  
   const checked = subtask.isCompleted;
 
   const onChange = (e) => {
     dispatch(
-      boardsSlice.actions.setSubtaskCompleted({ index, taskIndex, colIndex })
+      setSubtaskCompleted({
+        taskId: task._id,
+        subtaskId: subtask._id,
+        isCompleted: !checked
+      })
     );
   };
 
@@ -25,8 +38,8 @@ function Subtask({ index, taskIndex, colIndex }) {
         checked={checked}
         onChange={onChange}
       />
-      <p className={checked && " line-through opacity-30 "}>
-      {subtask.title}
+      <p className={checked ? " line-through opacity-30 " : ""}>
+        {subtask.title}
       </p>
     </div>
   );

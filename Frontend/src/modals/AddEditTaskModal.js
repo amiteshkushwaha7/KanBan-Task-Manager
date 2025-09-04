@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { v4 as uuidv4 } from "uuid";
 import crossIcon from "../assets/icon-cross.svg";
-import { addTask, editTask } from "../redux/boardsSlice";
+import { createTask, updateTask } from "../features/task/taskSlice";
 
 function AddEditTaskModal({
   type,
@@ -27,7 +27,7 @@ function AddEditTaskModal({
     { title: "", isCompleted: false, id: uuidv4() },
   ]);
 
-  if (type === "edit" && isFirstLoad) {
+  if (type === "edit" && isFirstLoad && task) {
     setSubtasks(
       task.subtasks.map((subtask) => {
         return { ...subtask, id: uuidv4() };
@@ -73,23 +73,26 @@ function AddEditTaskModal({
 
   const onSubmit = (type) => {
     if (type === "add") {
-      dispatch(
-        addTask({
-          title,
-          description,
-          subtasks,
-          status,
-          columnId: columns[newColIndex]._id,
-        })
-      );
+      const selectedColumn = columns[newColIndex];
+      if (selectedColumn) {
+        dispatch(
+          createTask({
+            title,
+            description,
+            subtasks: subtasks.map(({ id, ...rest }) => rest),
+            status,
+            columnId: selectedColumn._id,
+          })
+        );
+      }
     } else {
       dispatch(
-        editTask({
+        updateTask({
           id: task._id,
           taskData: {
             title,
             description,
-            subtasks,
+            subtasks: subtasks.map(({ id, ...rest }) => rest),
             status,
             newColIndex,
             prevColIndex,
@@ -167,6 +170,7 @@ function AddEditTaskModal({
                   onDelete(subtask.id);
                 }}
                 className="m-4 cursor-pointer"
+                alt="delete subtask"
               />
             </div>
           ))}
